@@ -280,3 +280,8 @@ label.inline select{width:auto}
 .matrix td.yes{color:light-dark(#15803d,#7ee2a1);font-weight:700}
 .matrix td.no{color:light-dark(#b3261e,#ff9b94);font-weight:700}
 .matrix td.na{color:var(--soft)}
+
+/* cuenta */
+.tabs{display:flex;gap:6px;margin-bottom:16px;border-bottom:2px solid var(--line)}
+.tabs button{border:0;border-radius:10px 10px 0 0;background:transparent;font-weight:600;color:var(--soft);margin-bottom:-2px;border-bottom:3px solid transparent}
+.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--acc)}

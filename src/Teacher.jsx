@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from './supabase'
+import { Login, NotTeacher, AccountDialog } from './account.jsx'
 import { go, makeCode, problems, parseQuizFile } from './lib'
 import { TopBar, Modal, ConfirmDialog, Center } from './components.jsx'
 
@@ -24,6 +25,7 @@ export default function Teacher({ session, big, setBig }) {
   const [list, setList] = useState([])
   const [status, setStatus] = useState('')
   const [dialog, setDialog] = useState(null)
+  const [account, setAccount] = useState(false)
   const fileRef = useRef(null)
 
   useEffect(() => {
@@ -75,13 +77,7 @@ export default function Teacher({ session, big, setBig }) {
       <>
         <TopBar title="Aula Quiz" sub="Panel del docente" big={big} setBig={setBig} />
         <main className="narrow">
-          {isAnon ? <Login /> : (
-            <div className="panel">
-              <h2>Esta cuenta no es docente</h2>
-              <p>Tu cuenta inició sesión, pero no está registrada como docente.</p>
-              <button onClick={() => supabase.auth.signOut()}>Cerrar sesión</button>
-            </div>
-          )}
+          {isAnon ? <Login appName="Aula Quiz" /> : <NotTeacher session={session} />}
           <a className="small-link" href="#/">¿Eres estudiante? Entra con un código</a>
         </main>
       </>
@@ -95,6 +91,7 @@ export default function Teacher({ session, big, setBig }) {
         <button className="pri" onClick={() => setDialog({ type: 'new' })}>+ Nuevo cuestionario</button>
         <button onClick={() => fileRef.current?.click()}>Importar</button>
         <input ref={fileRef} type="file" accept=".json,application/json" hidden onChange={importFile} />
+        <button onClick={() => setAccount(true)}>Mi cuenta</button>
         <button onClick={() => supabase.auth.signOut()}>Cerrar sesión</button>
       </TopBar>
       <main className="narrow">
@@ -118,6 +115,7 @@ export default function Teacher({ session, big, setBig }) {
           </ul>
         )}
       </main>
+      {account && <AccountDialog email={user.email} onClose={() => setAccount(false)} />}
       {dialog?.type === 'new' && <NewDialog onCreate={create} onClose={() => setDialog(null)} />}
       {dialog?.type === 'del' && (
         <ConfirmDialog title="¿Eliminar este cuestionario?" okLabel="Eliminar"
@@ -142,29 +140,5 @@ function NewDialog({ onCreate, onClose }) {
         </div>
       </form>
     </Modal>
-  )
-}
-
-function Login() {
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const [msg, setMsg] = useState('')
-  const [busy, setBusy] = useState(false)
-  const submit = async (e) => {
-    e.preventDefault()
-    setBusy(true); setMsg('')
-    const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
-    setBusy(false)
-    if (error) setMsg('Correo o contraseña incorrectos.')
-  }
-  return (
-    <form className="panel dl-form" onSubmit={submit}>
-      <h2>Ingreso docente</h2>
-      <p className="note">Usa el mismo correo y contraseña del Muro y de Aula Viva.</p>
-      <label>Correo<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" /></label>
-      <label>Contraseña<input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete="current-password" /></label>
-      {msg && <p className="err">{msg}</p>}
-      <div className="acts"><button className="pri" disabled={busy}>{busy ? 'Entrando…' : 'Entrar'}</button></div>
-    </form>
   )
 }

@@ -16,15 +16,14 @@ export default function Join({ session, initialCode }) {
     if (clean.length !== 6) { setMsg('El código tiene 6 letras o números.'); return }
     if (!nm) { setMsg('Escribe tu nombre y apellido.'); return }
     setBusy(true); setMsg('')
-    const { data: g } = await supabase.from('games').select('id,status').eq('code', clean).maybeSingle()
-    if (!g) { setBusy(false); setMsg('No encontramos ese código. Revísalo con tu docente.'); return }
-    const uid = session.user.id
-    const { data: mine } = await supabase.from('players').select('id').eq('game_id', g.id).eq('user_id', uid).maybeSingle()
-    if (!mine) {
-      if (g.status === 'ended') { setBusy(false); setMsg('Esta partida ya terminó.'); return }
-      const { error } = await supabase.from('players').insert({ game_id: g.id, name: nm })
-      if (error) { setBusy(false); setMsg('No se pudo entrar a la partida. Intenta de nuevo.'); return }
+    const { data, error } = await supabase.rpc('join_game', { p_code: clean, p_name: nm })
+    if (error) {
+      setBusy(false)
+      setMsg(/ended/.test(error.message) ? 'Esta partida ya terminó.' : 'No se pudo entrar a la partida. Intenta de nuevo.')
+      return
     }
+    if (!data) { setBusy(false); setMsg('No encontramos ese código. Revísalo con tu docente.'); return }
+    const g = { id: data.game_id }
     store.set('aq-name', nm)
     setBusy(false)
     go('#/g/' + g.id)
