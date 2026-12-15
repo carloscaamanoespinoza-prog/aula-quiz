@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from './supabase'
-import { TYPES, TIMES, newQuestion, problems, upsert } from './lib'
+import { TYPES, TIMES, newQuestion, problems, upsert, exportQuiz } from './lib'
 import { TopBar, ConfirmDialog, Center, Modal } from './components.jsx'
 import { startGame } from './Teacher.jsx'
 
@@ -72,6 +72,7 @@ export default function Editor({ id, session, big, setBig }) {
     <>
       <TopBar title="Editar cuestionario" sub={`${sorted.length} pregunta${sorted.length === 1 ? '' : 's'}`} status={status} big={big} setBig={setBig}>
         <button className="pri" disabled={!sorted.length} onClick={() => startGame(id, setStatus)}>▶ Jugar</button>
+        <button disabled={!sorted.length} onClick={() => { exportQuiz(quiz.title, sorted); setStatus('Cuestionario exportado. Guarda el archivo como respaldo o compártelo con un colega.') }}>Exportar</button>
         <a className="btn" href="#/docente">Mis cuestionarios</a>
       </TopBar>
       <main className="narrow editor">

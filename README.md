@@ -26,6 +26,14 @@ puntaje se calculan en la base de datos (funciones `open_question` y `submit_ans
 5. Presiona **Comenzar**. Verás el ranking en vivo. Al final, **Terminar juego** y **Ver informe**.
 6. El informe muestra los resultados por pregunta y por estudiante, y se descarga para Excel.
 
+## Exportar e importar
+
+- **Exportar** (en el editor): descarga el cuestionario completo en un archivo `.aulaquiz.json`,
+  con preguntas, alternativas, respuestas correctas y tiempos. Sirve como respaldo.
+- **Importar** (en Mis cuestionarios): carga ese archivo y crea el cuestionario de nuevo.
+  También sirve para compartir cuestionarios con colegas que usen Aula Quiz.
+- Los informes de partidas no se exportan aquí: descárgalos con **Descargar Excel (CSV)** en cada informe.
+
 ## Puntaje
 
 - Correcta: entre 500 y 1.000 puntos, según la rapidez (1.000 si la pregunta no tiene límite de tiempo).

@@ -117,3 +117,46 @@ export function downloadCsv(filename, rows) {
   document.body.appendChild(a); a.click(); a.remove()
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
+
+// ===== Exportar e importar cuestionarios =====
+export function exportQuiz(title, questions) {
+  const data = {
+    app: 'aula-quiz', version: 1, exported_at: new Date().toISOString(), title,
+    questions: questions.map((q) => ({ type: q.type, prompt: q.prompt, choices: q.choices, correct: q.correct, time_limit: q.time_limit })),
+  }
+  const safe = title.replace(/[^\p{L}\p{N} _-]/gu, '').trim() || 'cuestionario'
+  const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }))
+  const a = document.createElement('a')
+  a.href = url; a.download = `${safe}.aulaquiz.json`
+  document.body.appendChild(a); a.click(); a.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
+// Revisa un archivo importado y devuelve solo las preguntas válidas
+export function parseQuizFile(text) {
+  let d
+  try { d = JSON.parse(text) } catch { throw new Error('El archivo no es un cuestionario válido.') }
+  if (!d || d.app !== 'aula-quiz' || !Array.isArray(d.questions)) throw new Error('El archivo no es un cuestionario de Aula Quiz.')
+  const title = String(d.title || 'Cuestionario importado').trim().slice(0, 120) || 'Cuestionario importado'
+  const ok = []
+  let skipped = 0
+  for (const q of d.questions) {
+    const type = q?.type
+    const prompt = typeof q?.prompt === 'string' ? q.prompt.trim().slice(0, 400) : ''
+    const tl = Number.isInteger(q?.time_limit) && q.time_limit >= 5 && q.time_limit <= 300 ? q.time_limit : null
+    if (!['choice', 'truefalse', 'short'].includes(type) || !prompt) { skipped++; continue }
+    if (type === 'short') {
+      const correct = (Array.isArray(q.correct) ? q.correct : []).filter((c) => typeof c === 'string' && c.trim()).map((c) => c.trim().slice(0, 120))
+      if (!correct.length) { skipped++; continue }
+      ok.push({ type, prompt, choices: [], correct, time_limit: tl })
+    } else {
+      const choices = type === 'truefalse' ? ['Verdadero', 'Falso']
+        : (Array.isArray(q.choices) ? q.choices : []).filter((c) => typeof c === 'string' && c.trim()).map((c) => c.trim().slice(0, 160)).slice(0, 6)
+      const correct = [...new Set((Array.isArray(q.correct) ? q.correct : []).filter((i) => Number.isInteger(i) && i >= 0 && i < choices.length))].sort()
+      if (choices.length < 2 || !correct.length || (type === 'truefalse' && correct.length !== 1)) { skipped++; continue }
+      ok.push({ type, prompt, choices, correct, time_limit: tl })
+    }
+  }
+  if (!ok.length) throw new Error('El archivo no tiene preguntas válidas.')
+  return { title, questions: ok, skipped }
+}

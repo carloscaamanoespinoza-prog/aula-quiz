@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from './supabase'
-import { go, makeCode, problems } from './lib'
+import { go, makeCode, problems, parseQuizFile } from './lib'
 import { TopBar, Modal, ConfirmDialog, Center } from './components.jsx'
 
 // Crea una partida nueva del cuestionario y abre la sala de espera
@@ -24,6 +24,7 @@ export default function Teacher({ session, big, setBig }) {
   const [list, setList] = useState([])
   const [status, setStatus] = useState('')
   const [dialog, setDialog] = useState(null)
+  const fileRef = useRef(null)
 
   useEffect(() => {
     if (isAnon) { setTeacher(false); return }
@@ -43,6 +44,23 @@ export default function Teacher({ session, big, setBig }) {
     const { data, error } = await supabase.from('quizzes').insert({ title }).select().single()
     if (error) setStatus('No se pudo crear el cuestionario.')
     else go('#/e/' + data.id)
+  }
+
+  const importFile = async (e) => {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+    if (file.size > 2_000_000) { setStatus('El archivo es demasiado grande.'); return }
+    let parsed
+    try { parsed = parseQuizFile(await file.text()) } catch (err) { setStatus(err.message); return }
+    setStatus('Importando…')
+    const { data: quiz, error } = await supabase.from('quizzes').insert({ title: parsed.title }).select().single()
+    if (error) { setStatus('No se pudo crear el cuestionario.'); return }
+    const rows = parsed.questions.map((q, i) => ({ ...q, quiz_id: quiz.id, position: i }))
+    const { error: e2 } = await supabase.from('quiz_questions').insert(rows)
+    if (e2) { await supabase.from('quizzes').delete().eq('id', quiz.id); setStatus('No se pudieron importar las preguntas.'); return }
+    setStatus(`Se importó «${parsed.title}» con ${rows.length} pregunta${rows.length === 1 ? '' : 's'}` + (parsed.skipped ? ` (se omitieron ${parsed.skipped} incompletas).` : '.'))
+    load()
   }
 
   const remove = async (q) => {
@@ -75,6 +93,8 @@ export default function Teacher({ session, big, setBig }) {
     <>
       <TopBar title="Mis cuestionarios" sub={user.email} status={status} big={big} setBig={setBig}>
         <button className="pri" onClick={() => setDialog({ type: 'new' })}>+ Nuevo cuestionario</button>
+        <button onClick={() => fileRef.current?.click()}>Importar</button>
+        <input ref={fileRef} type="file" accept=".json,application/json" hidden onChange={importFile} />
         <button onClick={() => supabase.auth.signOut()}>Cerrar sesión</button>
       </TopBar>
       <main className="narrow">
